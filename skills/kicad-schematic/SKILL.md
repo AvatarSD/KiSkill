@@ -170,7 +170,7 @@ Mandatory checks over all generated segments + pins:
    collinearly (treat all `GND*`/`VCC*` stub nets as one net each).
 3. Same-net collinear overlap (double-draw) and same-net crossing without a
    shared endpoint are errors too.
-4. No pin of net A lying on a wire of net B.
+4. No pin of net A touching a wire or coincident pin of net B.
 5. Every declared pin claimed by exactly one net; every label anchor on a
    segment of its net.
 6. (Scaffold symbols) no wire through a symbol body bbox.

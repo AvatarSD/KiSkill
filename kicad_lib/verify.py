@@ -6,7 +6,7 @@ Rules (kicad-schematic SKILL.md §6):
  1. grid 1.27 mm, no diagonal segments
  2. no contact between segments of different nets
  3. same-net collinear double-draw / crossing without shared endpoint
- 4. no pin of net A on a wire of net B
+ 4. no pin of net A on a wire or pin of net B
  5. every pin connected to its own net's copper
  6. junction required at ≥3-item points and endpoint/pin-on-interior;
     no stray junctions
@@ -125,6 +125,16 @@ def verify(
                 out.append(
                     f"same-net crossing w/o shared endpoint [{s.net}] at {shared[0]}"
                 )
+
+    # Pins connect directly at a shared point, without a wire or junction.
+    # Validate their normalized net claims as well as pin-to-wire contact.
+    pins_at: dict[Point, list[Pin]] = {}
+    for p in pins:
+        pins_at.setdefault(p.p, []).append(p)
+    for q, touching in pins_at.items():
+        if len({p.net for p in touching}) > 1:
+            claims = ", ".join(f"{p.who} [{p.net}]" for p in touching)
+            out.append(f"cross-net pin contact at {q}: {claims}")
 
     # rules 4+5: pins vs copper
     for p in pins:
