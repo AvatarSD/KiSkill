@@ -70,6 +70,32 @@ expect("unconnected pin", "not on its net's copper",
 expect("missing junction", "missing junction", juncs=[])
 expect("stray junction", "stray junction", juncs=JUNCS + [(2.54, -10.16)])
 
+# Directly touching pins connect even without a wire. Two internally
+# consistent stacks at one coordinate can otherwise hide a cross-net short.
+direct_pins = [
+    Pin("A", (0, 0), "R1.1"), Pin("A", (0, 0), "R2.1"),
+    Pin("B", (0, 0), "R3.1"), Pin("B", (0, 0), "R4.1"),
+]
+v = verify([], direct_pins, [])
+check("mutation: direct cross-net pin contact", any(
+    "cross-net pin contact" in msg and "[A]" in msg and "[B]" in msg
+    and "R1.1" in msg and "R3.1" in msg for msg in v))
+check("same-net pin-on-pin needs no wire or junction",
+      verify([], direct_pins[:2], []) == [])
+check("different stacks at separate coordinates",
+      verify([], direct_pins[:2] + [
+          Pin("B", (1.27, 0), "R3.1"), Pin("B", (1.27, 0), "R4.1")
+      ], []) == [])
+power_pins = [
+    Pin("VCC", (0, 0), "P1"), Pin("VCC", (0, 0), "P2"),
+    Pin("VCC_3V3", (0, 0), "P3"), Pin("VCC_3V3", (0, 0), "P4"),
+]
+check("same normalized power pins may touch",
+      verify([], power_pins, []) == [])
+check("mutation: direct power pin contact when merging disabled",
+      any("cross-net pin contact" in msg
+          for msg in verify([], power_pins, [], merge_power=False)))
+
 # power-net merging: VCC and VCC_3V3 stubs may touch
 v = verify([Seg("VCC", (0, 0), (2.54, 0)), Seg("VCC_3V3", (2.54, 0), (5.08, 0))],
            [Pin("VCC", (0, 0), "P1"), Pin("VCC_3V3", (5.08, 0), "P2")], [])
